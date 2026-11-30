@@ -68,11 +68,13 @@ def carregar_serie(caminho: Path) -> pd.DataFrame:
         # ffill usa apenas o passado; interpolar usaria a hora seguinte e vazaria informação do futuro.
         dados[list(SERIES)] = dados[list(SERIES)].ffill()
         dados = dados.dropna(subset=list(SERIES))  # horas iniciais sem nenhum valor anterior
+    if len(dados) < JANELA_HORAS:
+        raise ValueError(f"São necessárias pelo menos {JANELA_HORAS} horas; o arquivo tem {len(dados)}.")
     if len(dados) < JANELA_HORAS + 24:
-        raise ValueError(
-            f"São necessárias pelo menos {JANELA_HORAS + 24} horas (24 de histórico + 72 avaliadas); "
-            f"o arquivo tem {len(dados)}."
-        )
+        # Versão só com 72 h: sem o dia anterior, lag 24 h e média 24 h ficam sem valor nas primeiras
+        # horas avaliadas; cada modelo é medido só nas horas em que consegue prever.
+        print(f"Aviso: só {len(dados) - JANELA_HORAS} h de histórico antes das 72 h avaliadas. "
+              "Os modelos que olham 24 h para trás ficam sem previsão no começo (P1).")
     return dados.astype({c: float for c in SERIES})
 
 
@@ -120,7 +122,8 @@ def prever_random_forest(dados: pd.DataFrame, alvo: str, inicio_janela: int, ref
     sem_dado = dados["sem_dado"]
     previsoes = pd.Series(np.nan, index=dados.index, name=NOME_RF)
     modelo = None
-    for posicao in range(inicio_janela, len(dados)):
+    # Precisa de pelo menos 3 horas de treino (só acontece na versão sem histórico).
+    for posicao in range(max(inicio_janela, 4), len(dados)):
         if modelo is None or (posicao - inicio_janela) % refit_a_cada == 0:
             # A partir do scikit-learn 1.4, o Random Forest aceita NaN nas features
             # (horas iniciais sem lag 24 h), então não descartamos o começo do histórico.
@@ -144,14 +147,16 @@ def avaliar_particoes(real: pd.Series, previsoes: pd.DataFrame, inicio_janela: i
         manter = observada.iloc[fatia].to_numpy()
         if not manter.any():
             continue  # partição inteira sem hora válida (buraco longo na coleta)
-        y = real.iloc[fatia][manter]
         for modelo in previsoes.columns:
-            p = previsoes[modelo].iloc[fatia][manter]
+            p = previsoes[modelo].iloc[fatia]
+            # Sem histórico suficiente o modelo não tem previsão nas primeiras horas: mede só onde previu.
+            valido = manter & p.notna().to_numpy()
+            y_ok, p_ok = real.iloc[fatia][valido], p[valido]
             linhas.append({
                 "particao": nome_particao,
                 "modelo": modelo,
-                "MAE": mean_absolute_error(y, p),
-                "MSE": mean_squared_error(y, p),
+                "MAE": mean_absolute_error(y_ok, p_ok) if valido.any() else np.nan,
+                "MSE": mean_squared_error(y_ok, p_ok) if valido.any() else np.nan,
             })
     return pd.DataFrame(linhas)
 
@@ -161,8 +166,9 @@ def grafico_serie(dados: pd.DataFrame, inicio_janela: int, pasta: Path) -> None:
     fig, eixos = plt.subplots(1, 2, figsize=(16, 4.4))
     for eixo, (coluna, titulo) in zip(eixos, SERIES.items()):
         eixo.plot(dados.index, dados[coluna], color="black", linewidth=1.4)
-        eixo.axvspan(dados.index[0], dados.index[inicio_janela - 1], color="grey", alpha=0.15,
-                     label="24 h de histórico")
+        if inicio_janela > 0:
+            eixo.axvspan(dados.index[0], dados.index[inicio_janela - 1], color="grey", alpha=0.15,
+                         label=f"{inicio_janela} h de histórico")
         # Linhas pontilhadas no fim de P1, P2 e P3 (P4 vai até o fim da série).
         for nome_particao, horas in PARTICOES.items():
             fim = dados.index[min(inicio_janela + horas, len(dados)) - 1]
@@ -173,7 +179,8 @@ def grafico_serie(dados: pd.DataFrame, inicio_janela: int, pasta: Path) -> None:
         eixo.set_title(titulo)
         eixo.set_ylabel("requisições/hora")
         eixo.grid(alpha=0.25)
-        eixo.legend(loc="upper left")
+        if inicio_janela > 0:
+            eixo.legend(loc="upper left")
         eixo.tick_params(axis="x", rotation=30)
     fig.suptitle("Série horária coletada do Prometheus (pontilhado = fim de cada partição)")
     fig.tight_layout()
@@ -192,7 +199,7 @@ def grafico_heatmap(tabela: pd.DataFrame, metrica: str, serie: str, pasta: Path)
         for j in range(matriz.shape[1]):
             valor = matriz.values[i, j]
             # MSE tem valores grandes: mostra em milhares (k) para caber na célula.
-            rotulo = f"{valor / 1000:.0f}k" if valor >= 10_000 else f"{valor:.1f}"
+            rotulo = "—" if np.isnan(valor) else f"{valor / 1000:.0f}k" if valor >= 10_000 else f"{valor:.1f}"
             eixo.text(j, i, rotulo, ha="center", va="center", fontsize=13)
     eixo.set_title(f"{metrica} por partição: {serie} (menor é melhor)")
     fig.colorbar(imagem, ax=eixo, shrink=0.8)

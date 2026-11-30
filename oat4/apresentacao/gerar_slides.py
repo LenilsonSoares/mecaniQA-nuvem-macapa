@@ -267,7 +267,7 @@ def carregar_resumo():
         resumo.update(
             inicio=serie["timestamp"].min(), fim=serie["timestamp"].max(), horas=len(serie),
             faltantes=int(serie[["sucesso", "erro"]].isna().any(axis=1).sum()),
-            inicio_janela=janela["timestamp"].min(),
+            inicio_janela=janela["timestamp"].min(), historico=len(serie) - 72,
             total_sucesso=int(janela["sucesso"].sum()), total_erro=int(janela["erro"].sum()),
         )
     if resumo["tem_metricas"]:
@@ -300,7 +300,14 @@ def carregar_resumo():
     return resumo
 
 
+def so_72h(r):
+    """Versão só com as 72 h (sem o dia de histórico): lag 24 h sem valor na P1."""
+    return r.get("tem_dados") and r.get("historico", 24) < 24
+
+
 def num(valor, casas=1):
+    if valor is None or pd.isna(valor):
+        return "—"  # modelo sem previsão na partição (falta histórico)
     return f"{valor:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
@@ -313,6 +320,8 @@ def tabela_particoes(resumo, serie, metrica):
 
     def formatar(v):
         # MSE tem valores grandes: em milhares (k) para caber e ser lido de longe.
+        if pd.isna(v):
+            return "—"
         return num(v) if metrica == "MAE" else f"{num(v / 1000, 0)}k"
 
     rotulo = "MAE (req/h)" if metrica == "MAE" else "MSE (req²)"
@@ -352,11 +361,12 @@ def slide_capa(prs, capa):
                 "as requisições com sucesso e com erro da próxima hora.")
 
 
-def slide_agenda(agenda):
+def slide_agenda(agenda, r):
     itens = {
         "1.": ("1. Contexto e arquitetura", "Problema da MecâniQA e a pilha API → Prometheus → Grafana"),
         "2.": ("2. Observabilidade", "Ambiente rodando e os 2 dashboards no Grafana"),
-        "3.": ("3. Coleta de 96 horas", "1 dia de histórico + 72 h avaliadas"),
+        "3.": (("3. Coleta de 72 horas", "3 dias de sucesso e erro, hora a hora") if so_72h(r) else
+               ("3. Coleta de 96 horas", "1 dia de histórico + 72 h avaliadas")),
         "4.": ("4. Baselines e partições", "7 preditores de referência, MAE e MSE em 4 partições"),
         "5.": ("5. Modelo de ML e conclusões", "Feature engineering, Random Forest e comparação crítica"),
     }
@@ -488,7 +498,8 @@ def slide_painel(s, tipo, painel, nome, fala):
 
 
 def slide_coleta(s, r):
-    titulo(s, "Coleta de 96 horas")
+    curta = so_72h(r)
+    titulo(s, "Coleta de 72 horas" if curta else "Coleta de 96 horas")
     if r["tem_dados"]:
         numeros = [(f"{r['horas']} h", "exportadas"), ("72 h", "avaliadas (3 dias)"),
                    (num(r["total_sucesso"], 0), "sucessos nas 72 h"), (num(r["total_erro"], 0), "erros nas 72 h")]
@@ -502,10 +513,16 @@ def slide_coleta(s, r):
         caixa(s, 0.45 + i * 2.32, 1.15, 2.2, 0.5, valor, tamanho=22, cor=VERDE if i == 1 else PRETO,
               negrito_primeira=True)
         caixa(s, 0.45 + i * 2.32, 1.62, 2.2, 0.3, rotulo, tamanho=10, cor=CINZA_TEXTO)
-    cartao(s, 0.45, 2.2, 4.45, 1.95, "Por que 96 h e não 72 h",
-           ["As primeiras 24 h são só histórico.",
-            "Assim o lag 24 h já tem a mesma hora de ontem desde a 1ª hora avaliada (partição P1)."],
-           fundo=VERDE_CLARO, cor_titulo=VERDE, tam_titulo=14, tam_corpo=12)
+    if curta:
+        cartao(s, 0.45, 2.2, 4.45, 1.95, "Lag 24 h na P1",
+               ["Sem o dia anterior, o lag 24 h e a média 24 h não têm valor nas primeiras 24 h.",
+                "Na P1 (18 h) eles ficam sem resultado (—); a partir da P2 já são avaliados."],
+               fundo=VERDE_CLARO, cor_titulo=VERDE, tam_titulo=14, tam_corpo=12)
+    else:
+        cartao(s, 0.45, 2.2, 4.45, 1.95, "Por que 96 h e não 72 h",
+               ["As primeiras 24 h são só histórico.",
+                "Assim o lag 24 h já tem a mesma hora de ontem desde a 1ª hora avaliada (partição P1)."],
+               fundo=VERDE_CLARO, cor_titulo=VERDE, tam_titulo=14, tam_corpo=12)
     if faltantes == 0:
         buracos = ["Nenhuma hora faltou na coleta.",
                    "Se faltasse: repetimos a hora anterior só para os lags e tiramos essa hora (e as 24 h "
@@ -521,6 +538,12 @@ def slide_coleta(s, r):
                   if faltantes == 0 else
                   "Houve horas sem dado: repetimos a hora anterior só para calcular os lags, sem usar o futuro, e "
                   "deixamos essas horas e as 24 seguintes fora do MAE e do MSE, para todos os modelos.")
+    if curta:
+        notas(s, "Apresentador 2 (45 s): Deixamos o gerador rodando por três dias seguidos e exportamos do "
+                 "Prometheus uma linha por hora. Atenção ao lag de 24 horas: ele precisa da mesma hora do dia "
+                 "anterior, que não existe nas primeiras 24 horas. Por isso ele e a média de 24 horas ficam sem "
+                 "resultado na P1, que tem só 18 horas, e passam a ser avaliados a partir da P2. " + sem_buraco)
+        return
     notas(s, "Apresentador 2 (45 s): Deixamos o gerador rodando por quatro dias seguidos e exportamos do Prometheus "
              "uma linha por hora. Por que 96 e não 72 horas? Porque o lag de 24 horas precisa da mesma hora do dia "
              "anterior. Se tivéssemos só 72 horas, ele ficaria sem valor nas primeiras 24, ou seja, a partição P1 "
@@ -534,7 +557,7 @@ def slide_serie(s, r):
                      "série das 96 h com as partições  →  resultados/01_serie_coletada.png")
     # Trecho real do CSV exportado: mostra a estrutura timestamp + sucesso + erro pedida no enunciado.
     if r["tem_dados"]:
-        serie = pd.read_csv(DADOS, parse_dates=["timestamp"]).head(3)
+        serie = pd.read_csv(DADOS, parse_dates=["timestamp"]).head(2)
         linhas = ["timestamp          sucesso  erro"] + [
             f"{t:%Y-%m-%d %H:%M}  {su:>7.0f}  {er:>4.0f}" for t, su, er in serie[["timestamp", "sucesso", "erro"]].itertuples(index=False)]
     else:
@@ -544,8 +567,8 @@ def slide_serie(s, r):
     caixa(s, 7.85, 3.95, 1.75, 0.85, ["1 linha por hora", f"{r['horas'] if r['tem_dados'] else '[96]'} linhas"],
           tamanho=11, cor=CINZA_TEXTO)
     notas(s, "Apresentador 2 (35 s): Esta é a série que exportamos do Prometheus, uma linha por hora, com o "
-             "timestamp, as requisições com sucesso e as com erro. A faixa cinza é o dia de histórico; as linhas "
-             "pontilhadas marcam onde terminam as partições P1, P2 e P3. Dá para ver o ciclo diário se repetindo nos "
+             "timestamp, as requisições com sucesso e as com erro. "
+             + ("" if so_72h(r) else "A faixa cinza é o dia de histórico. ") + "As linhas pontilhadas marcam onde terminam as partições P1, P2 e P3. Dá para ver o ciclo diário se repetindo nos "
              "três dias avaliados.")
 
 
@@ -571,22 +594,28 @@ def slide_baselines(s):
              "do tráfego.")
 
 
-def slide_particoes(s):
+def slide_particoes(s, r):
     titulo(s, "Avaliação em 4 partições")
+    curta = so_72h(r)
     x0, largura_total = 0.45, 9.1
-    escala = largura_total / 96
-    hist = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x0), Inches(1.25), Inches(24 * escala - 0.05), Inches(1.72))
-    hist.fill.solid(); hist.fill.fore_color.rgb = CINZA_CARD; hist.line.fill.background(); hist.shadow.inherit = False
-    caixa(s, x0, 1.25, 24 * escala - 0.05, 1.72, ["24 h de", "histórico", "(lag 24 h", "já funciona", "na P1)"],
-          tamanho=10, cor=CINZA_TEXTO, alinhar=PP_ALIGN.CENTER, ancora=MSO_ANCHOR.MIDDLE)
+    hist_h = 0 if curta else 24  # na versão só com 72 h não há bloco de histórico
+    escala = largura_total / (72 + hist_h)
+    if hist_h:
+        hist = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x0), Inches(1.25), Inches(24 * escala - 0.05),
+                                  Inches(1.72))
+        hist.fill.solid(); hist.fill.fore_color.rgb = CINZA_CARD; hist.line.fill.background()
+        hist.shadow.inherit = False
+        caixa(s, x0, 1.25, 24 * escala - 0.05, 1.72, ["24 h de", "histórico", "(lag 24 h", "já funciona", "na P1)"],
+              tamanho=10, cor=CINZA_TEXTO, alinhar=PP_ALIGN.CENTER, ancora=MSO_ANCHOR.MIDDLE)
     for i, horas in enumerate((18, 36, 54, 72)):
         y = 1.25 + i * 0.44
-        barra = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x0 + 24 * escala), Inches(y),
+        barra = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x0 + hist_h * escala), Inches(y),
                                    Inches(horas * escala), Inches(0.38))
         barra.fill.solid()
         barra.fill.fore_color.rgb = VERDE if i == 3 else VERDE_CLARO
         barra.line.fill.background(); barra.shadow.inherit = False
-        caixa(s, x0 + 24 * escala, y, horas * escala, 0.38, f"P{i + 1}: primeiras {horas} h",
+        rotulo = f"P{i + 1}: primeiras {horas} h" + (" (lag 24 h e média 24 h sem valor: —)" if curta and i == 0 else "")
+        caixa(s, x0 + hist_h * escala, y, max(horas * escala, 5.5 if curta and i == 0 else 0), 0.38, rotulo,
               tamanho=10, cor=BRANCO if i == 3 else VERDE, negrito_primeira=True, ancora=MSO_ANCHOR.MIDDLE)
     caixa(s, 0.45, 3.1, 4.45, 0.35, "MAE (erro médio absoluto)", tamanho=12, cor=VERDE, negrito_primeira=True)
     formula(s, 0.45, 3.45, 4.45, 0.55, "MAE = média de |real − previsto|", tamanho=12)
@@ -596,10 +625,13 @@ def slide_particoes(s):
     formula(s, 5.1, 3.45, 4.45, 0.55, "MSE = média de (real − previsto)²", tamanho=12)
     caixa(s, 5.1, 4.03, 4.45, 0.5, "eleva o erro ao quadrado: pune mais os erros grandes (surtos)", tamanho=10,
           cor=CINZA_TEXTO)
+    lag = ("Na P1 o lag de 24 horas e a média de 24 horas ficam sem resultado: nas primeiras 18 horas ainda não "
+           "existe o dia anterior. Os demais modelos são medidos nas horas em que já conseguem prever. "
+           if curta else
+           "Repare no bloco cinza: são as 24 horas de histórico. Sem elas, o lag de 24 horas não teria valor na P1, "
+           "porque ainda não existiria o dia anterior. ")
     notas(s, "Apresentador 3 (50 s): Dividimos as 72 horas em quatro partições acumuladas: 18, 36, 54 e 72 horas. "
-             "Assim vemos se o erro muda conforme o histórico cresce. Repare no bloco cinza: são as 24 horas de "
-             "histórico. Sem elas, o lag de 24 horas não teria valor na P1, porque ainda não existiria o dia "
-             "anterior. Para cada partição calculamos o MAE, a média do erro absoluto, em requisições, e o MSE, a "
+             "Assim vemos se o erro muda conforme o histórico cresce. " + lag + "Para cada partição calculamos o MAE, a média do erro absoluto, em requisições, e o MSE, a "
              "média do erro ao quadrado, que castiga mais os erros grandes.")
 
 
@@ -727,9 +759,9 @@ def slide_conclusao(s, r):
                   f"Apoiou-se em {top} ({peso:.0%}) e teve poucas horas de treino; o "
                   f"{su['melhor_baseline']} já pega o ciclo diário sem treino.")
         lag = su.get("lag24")
-        lag24 = (f"Precisa do dia anterior: coletamos 96 h para ele valer desde a P1. "
-                 f"Ficou em {lag['posicao']}º de 8 em sucesso (MAE {num(lag['mae'])})." if lag else
-                 "Precisa do dia anterior: coletamos 96 h para ele valer desde a P1.")
+        motivo = ("Precisa do dia anterior: sem valor na P1 (—), avaliado a partir da P2. " if so_72h(r) else
+                  "Precisa do dia anterior: coletamos 96 h para ele valer desde a P1. ")
+        lag24 = motivo + (f"Ficou em {lag['posicao']}º de 8 em sucesso na P4 (MAE {num(lag['mae'])})." if lag else "")
     else:
         titulo_rf = "Por que o RF venceu / não venceu"
         porque = "[feature principal e % da importância; poucas horas de treino ou combinação de features]"
@@ -743,8 +775,10 @@ def slide_conclusao(s, r):
         fala = (f"Em sucesso, o melhor foi o {su['melhor_baseline']}, com MAE {num(su['mae_baseline'])}; o Random "
                 f"Forest teve {num(su['mae_rf'])}. Em erro, {er['melhor_baseline']} com {num(er['mae_baseline'])} "
                 f"contra {num(er['mae_rf'])} do Random Forest. {porque} Sobre o lag de 24 horas: ele só funciona "
-                "se existir o dia anterior; por isso coletamos 96 horas, e ele já foi avaliado desde a primeira "
-                "partição. Com mais dias de coleta, o modelo veria cada hora do dia várias vezes e poderia superar "
+                + ("se existir o dia anterior; por isso ficou sem resultado na P1 e só foi avaliado a partir da P2. "
+                   if so_72h(r) else
+                   "se existir o dia anterior; por isso coletamos 96 horas, e ele já foi avaliado desde a primeira "
+                   "partição. ") + "Com mais dias de coleta, o modelo veria cada hora do dia várias vezes e poderia superar "
                 "o baseline.")
     else:
         fala = ("Comparem o melhor baseline com o Random Forest nas duas séries, expliquem por quê e falem do lag "
@@ -794,12 +828,13 @@ def main():
     resumo = carregar_resumo()
 
     slide_capa(prs, capa)
-    slide_agenda(agenda)
+    slide_agenda(agenda, resumo)
     construtores = [
         slide_contexto, slide_arquitetura, slide_ambiente,
         *[(lambda s, t=tipo, p=painel, n=nome, f=fala: slide_painel(s, t, p, n, f))
           for tipo in ("sucesso", "erro") for painel, nome, fala in PAINEIS[tipo]],
-        lambda s: slide_coleta(s, resumo), lambda s: slide_serie(s, resumo), slide_baselines, slide_particoes,
+        lambda s: slide_coleta(s, resumo), lambda s: slide_serie(s, resumo), slide_baselines,
+        lambda s: slide_particoes(s, resumo),
         *[(lambda s, se=serie, m=metrica: slide_resultado(s, resumo, se, m))
           for serie in ("sucesso", "erro") for metrica in ("MAE", "MSE")],
         lambda s: slide_execucao(s, resumo), slide_features,
