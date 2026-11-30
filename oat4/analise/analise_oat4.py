@@ -162,13 +162,20 @@ def grafico_serie(dados: pd.DataFrame, inicio_janela: int, pasta: Path) -> None:
     for eixo, (coluna, titulo) in zip(eixos, SERIES.items()):
         eixo.plot(dados.index, dados[coluna], color="black", linewidth=1.4)
         eixo.axvspan(dados.index[0], dados.index[inicio_janela - 1], color="grey", alpha=0.15,
-                     label="histórico (aquecimento)")
+                     label="24 h de histórico")
+        # Linhas pontilhadas no fim de P1, P2 e P3 (P4 vai até o fim da série).
+        for nome_particao, horas in PARTICOES.items():
+            fim = dados.index[min(inicio_janela + horas, len(dados)) - 1]
+            if horas < JANELA_HORAS:
+                eixo.axvline(fim, color="grey", linestyle=":", linewidth=1)
+            eixo.annotate(nome_particao.split()[0], xy=(fim, 1), xycoords=("data", "axes fraction"),
+                          xytext=(-3, -12), textcoords="offset points", ha="right", fontsize=9, color="dimgrey")
         eixo.set_title(titulo)
         eixo.set_ylabel("requisições/hora")
         eixo.grid(alpha=0.25)
         eixo.legend(loc="upper left")
         eixo.tick_params(axis="x", rotation=30)
-    fig.suptitle("Série horária coletada do Prometheus")
+    fig.suptitle("Série horária coletada do Prometheus (pontilhado = fim de cada partição)")
     fig.tight_layout()
     fig.savefig(pasta / "01_serie_coletada.png", dpi=160, bbox_inches="tight")
     plt.close(fig)

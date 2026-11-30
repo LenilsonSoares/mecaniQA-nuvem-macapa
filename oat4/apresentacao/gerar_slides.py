@@ -515,8 +515,7 @@ def slide_coleta(s, r):
                    "Repetimos a hora anterior só para os lags e tiramos essa hora (e as 24 h seguintes) do MAE "
                    "e do MSE."]
     cartao(s, 5.1, 2.2, 4.45, 1.95, "Horas sem dado (missing values)", buracos, tam_titulo=14, tam_corpo=12)
-    caixa(s, 0.45, 4.3, 9.1, 0.3, f"Período: {periodo} (horário de Brasília), uma linha por hora",
-          tamanho=10, cor=CINZA_TEXTO)
+    destaque(s, 0.45, 4.3, 9.1, f"Período: {periodo} (horário de Brasília)", 12)
     sem_buraco = ("Não houve buraco na coleta, mas o código já trata: se faltar uma hora, repetimos a hora "
                   "anterior só para calcular os lags e deixamos essa hora e as 24 seguintes fora do MAE e do MSE."
                   if faltantes == 0 else
@@ -527,6 +526,27 @@ def slide_coleta(s, r):
              "anterior. Se tivéssemos só 72 horas, ele ficaria sem valor nas primeiras 24, ou seja, a partição P1 "
              "inteira ficaria sem previsão. Então o primeiro dia é só histórico e os três últimos são avaliados. "
              + sem_buraco)
+
+
+def slide_serie(s, r):
+    titulo(s, "Série coletada: sucesso e erro")
+    imagem_ou_espaco(s, RESULTADOS / "01_serie_coletada.png", 0.3, 1.1, 9.4, 2.75,
+                     "série das 96 h com as partições  →  resultados/01_serie_coletada.png")
+    # Trecho real do CSV exportado: mostra a estrutura timestamp + sucesso + erro pedida no enunciado.
+    if r["tem_dados"]:
+        serie = pd.read_csv(DADOS, parse_dates=["timestamp"]).head(3)
+        linhas = ["timestamp          sucesso  erro"] + [
+            f"{t:%Y-%m-%d %H:%M}  {su:>7.0f}  {er:>4.0f}" for t, su, er in serie[["timestamp", "sucesso", "erro"]].itertuples(index=False)]
+    else:
+        linhas = ["timestamp          sucesso  erro", "[aaaa-mm-dd hh:mm]  [nº]    [nº]", "..."]
+    caixa(s, 0.45, 3.95, 2.6, 0.3, "dados/serie_horaria.csv", tamanho=11, cor=VERDE, negrito_primeira=True)
+    formula(s, 3.1, 3.92, 4.6, 0.9, linhas + ["..."] if r["tem_dados"] else linhas, tamanho=9)
+    caixa(s, 7.85, 3.95, 1.75, 0.85, ["1 linha por hora", f"{r['horas'] if r['tem_dados'] else '[96]'} linhas"],
+          tamanho=11, cor=CINZA_TEXTO)
+    notas(s, "Apresentador 2 (35 s): Esta é a série que exportamos do Prometheus, uma linha por hora, com o "
+             "timestamp, as requisições com sucesso e as com erro. A faixa cinza é o dia de histórico; as linhas "
+             "pontilhadas marcam onde terminam as partições P1, P2 e P3. Dá para ver o ciclo diário se repetindo nos "
+             "três dias avaliados.")
 
 
 def slide_baselines(s):
@@ -779,7 +799,7 @@ def main():
         slide_contexto, slide_arquitetura, slide_ambiente,
         *[(lambda s, t=tipo, p=painel, n=nome, f=fala: slide_painel(s, t, p, n, f))
           for tipo in ("sucesso", "erro") for painel, nome, fala in PAINEIS[tipo]],
-        lambda s: slide_coleta(s, resumo), slide_baselines, slide_particoes,
+        lambda s: slide_coleta(s, resumo), lambda s: slide_serie(s, resumo), slide_baselines, slide_particoes,
         *[(lambda s, se=serie, m=metrica: slide_resultado(s, resumo, se, m))
           for serie in ("sucesso", "erro") for metrica in ("MAE", "MSE")],
         lambda s: slide_execucao(s, resumo), slide_features,
