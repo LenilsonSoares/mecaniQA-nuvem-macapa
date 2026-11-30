@@ -821,7 +821,11 @@ def exportar_pdf(pptx, pdf):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pdf", action="store_true", help="também exporta o PDF pelo PowerPoint (Windows)")
+    parser.add_argument("--curta", action="store_true",
+                        help="versão de ~7 min (19 slides): só os painéis por hora, sem importância, evolução, "
+                             "previsões de erro e print da análise")
     args = parser.parse_args()
+    saida = SAIDA.with_name(SAIDA.stem + "_curta.pptx") if args.curta else SAIDA
     prs = Presentation(MODELO)
     originais = list(prs.slides)
     capa, agenda, base, refs_modelo = originais[0], originais[1], originais[2], originais[-1]
@@ -829,18 +833,24 @@ def main():
 
     slide_capa(prs, capa)
     slide_agenda(agenda, resumo)
+    curta = args.curta
+    # Na versão curta ficam só o painel principal (por hora) de cada dashboard.
+    paineis = [(tipo, p, n, f) for tipo in ("sucesso", "erro") for p, n, f in PAINEIS[tipo] if not curta or p == 5]
     construtores = [
         slide_contexto, slide_arquitetura, slide_ambiente,
         *[(lambda s, t=tipo, p=painel, n=nome, f=fala: slide_painel(s, t, p, n, f))
-          for tipo in ("sucesso", "erro") for painel, nome, fala in PAINEIS[tipo]],
+          for tipo, painel, nome, fala in paineis],
         lambda s: slide_coleta(s, resumo), lambda s: slide_serie(s, resumo), slide_baselines,
         lambda s: slide_particoes(s, resumo),
         *[(lambda s, se=serie, m=metrica: slide_resultado(s, resumo, se, m))
           for serie in ("sucesso", "erro") for metrica in ("MAE", "MSE")],
-        lambda s: slide_execucao(s, resumo), slide_features,
-        lambda s: slide_importancia(s, resumo, "sucesso"), lambda s: slide_importancia(s, resumo, "erro"),
-        *[(lambda s, se=serie, f=func: f(s, resumo, se))
-          for serie in ("sucesso", "erro") for func in (slide_previsoes, slide_evolucao)],
+        *([] if curta else [lambda s: slide_execucao(s, resumo)]),
+        slide_features,
+        *([] if curta else [lambda s: slide_importancia(s, resumo, "sucesso"),
+                            lambda s: slide_importancia(s, resumo, "erro")]),
+        *([lambda s: slide_previsoes(s, resumo, "sucesso")] if curta else
+          [(lambda s, se=serie, f=func: f(s, resumo, se))
+           for serie in ("sucesso", "erro") for func in (slide_previsoes, slide_evolucao)]),
         lambda s: slide_conclusao(s, resumo),
     ]
     for construir in construtores:
@@ -854,14 +864,14 @@ def main():
     for antigo in originais[2:]:
         remover_slide(prs, antigo)
 
-    SAIDA.parent.mkdir(parents=True, exist_ok=True)
-    prs.save(SAIDA)
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(saida)
     estado = ("com dados reais" if resumo["tem_metricas"] else "com espaços reservados (rode a coleta e a análise)")
-    print(f"Apresentação gerada {estado}: {SAIDA}")
+    print(f"Apresentação gerada {estado} ({len(prs.slides)} slides): {saida}")
     if args.pdf and sys.platform.startswith("win"):
         # Sem dados reais o PDF é só rascunho: o nome deixa claro para ninguém enviar por engano.
-        nome_pdf = SAIDA.with_suffix(".pdf") if resumo["tem_metricas"] else SAIDA.with_name(SAIDA.stem + "_RASCUNHO.pdf")
-        exportar_pdf(SAIDA, nome_pdf)
+        nome_pdf = saida.with_suffix(".pdf") if resumo["tem_metricas"] else saida.with_name(saida.stem + "_RASCUNHO.pdf")
+        exportar_pdf(saida, nome_pdf)
     else:
         print("Abra no Google Slides (fonte Poppins do modelo) e exporte como mecaniQA_oat4_macapa.pdf.")
 
