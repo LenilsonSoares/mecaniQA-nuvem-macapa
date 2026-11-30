@@ -163,7 +163,7 @@ def avaliar_particoes(real: pd.Series, previsoes: pd.DataFrame, inicio_janela: i
 
 # ------------------------------------------------------------------------ gráficos
 def grafico_serie(dados: pd.DataFrame, inicio_janela: int, pasta: Path) -> None:
-    fig, eixos = plt.subplots(1, 2, figsize=(16, 4.4))
+    fig, eixos = plt.subplots(1, 2, figsize=(12.5, 4.4))
     for eixo, (coluna, titulo) in zip(eixos, SERIES.items()):
         eixo.plot(dados.index, dados[coluna], color="black", linewidth=1.4)
         if inicio_janela > 0:
@@ -213,7 +213,7 @@ def grafico_previsoes(real: pd.Series, previsoes: pd.DataFrame, tabela: pd.DataF
     final = tabela[tabela["particao"] == list(PARTICOES)[-1]]
     melhor_baseline = final[final["modelo"] != NOME_RF].sort_values("MAE")["modelo"].iloc[0]
     janela = slice(inicio_janela, None)
-    fig, eixo = plt.subplots(figsize=(14, 3.9))
+    fig, eixo = plt.subplots(figsize=(12, 3.9))
     eixo.plot(real.index[janela], real.iloc[janela], color="black", linewidth=2, label="Real")
     eixo.plot(real.index[janela], previsoes[melhor_baseline].iloc[janela], "--", label=f"Melhor baseline: {melhor_baseline}")
     eixo.plot(real.index[janela], previsoes[NOME_RF].iloc[janela], label=NOME_RF)
@@ -230,13 +230,13 @@ def grafico_previsoes(real: pd.Series, previsoes: pd.DataFrame, tabela: pd.DataF
 
 
 def grafico_evolucao(tabela: pd.DataFrame, serie: str, pasta: Path) -> None:
-    fig, eixo = plt.subplots(figsize=(14, 3.9))
+    fig, eixo = plt.subplots(figsize=(12, 3.9))
     for modelo, grupo in tabela.groupby("modelo", sort=False):
         estilo = dict(linewidth=3, color="black") if modelo == NOME_RF else dict(linewidth=1.2, alpha=0.8)
         eixo.plot(grupo["particao"], grupo["MAE"], marker="o", label=modelo, **estilo)
     eixo.set_title(f"MAE conforme cresce o histórico: {serie}")
     eixo.set_ylabel("MAE (requisições/hora)")
-    eixo.legend(fontsize=10, ncol=2, loc="center left", bbox_to_anchor=(1.01, 0.5))
+    eixo.legend(fontsize=12, ncol=1, loc="center left", bbox_to_anchor=(1.01, 0.5))
     eixo.grid(alpha=0.25)
     fig.tight_layout()
     fig.savefig(pasta / f"04_evolucao_mae_{serie}.png", dpi=160, bbox_inches="tight")

@@ -228,7 +228,8 @@ def main():
             for painel, titulo_painel in PAINEIS[nome].items():
                 arquivo = SAIDA / f"painel_{nome}_{painel}.png"
                 url = f"{GRAFANA}/d-solo/{uid}?orgId=1&panelId={painel}&from={de}&to={ate}&theme={args.tema}"
-                capturar(pagina, url, arquivo, 2000, 760)  # ≈ 2,6:1, a área de imagem do slide
+                # Janela menor (1100 px) deixa os rótulos dos eixos maiores no slide; ≈ 2,6:1 como a área da imagem.
+                capturar(pagina, url, arquivo, 1100, 420)
                 legenda(arquivo, f"Grafana > {titulo_painel}  |  {periodo}  |  {capturado}", args.tema)
         navegador.close()
 
