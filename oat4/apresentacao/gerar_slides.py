@@ -455,7 +455,7 @@ def slide_ambiente(s):
     caixa(s, 7.95, 3.0, 1.85, 0.35, "prometheus.yml", tamanho=11, cor=VERDE, negrito_primeira=True)
     formula(s, 7.95, 3.38, 1.85, 1.27, ["scrape_interval: 5s", "job_name:", " mecaniqa-django-api",
                                         "targets: api:8000"], tamanho=8)
-    notas(s, "Apresentador 2 (40 s): Subimos a pilha com docker compose: API, Prometheus, Grafana e o gerador de "
+    notas(s, "Apresentador 1 (40 s): Subimos a pilha com docker compose: API, Prometheus, Grafana e o gerador de "
              "tráfego, os quatro ativos. No prometheus.yml configuramos o job mecaniqa-django-api, que lê a API na "
              "porta 8000 a cada 5 segundos. Na tela de Targets ele aparece como UP: as métricas estão sendo raspadas.")
 
@@ -478,12 +478,13 @@ PAINEIS = {
     "erro": [
         (5, "por hora",
          "No dashboard de erro, o painel principal é o total de erros 4xx e 5xx por hora, a segunda série que "
-         "os modelos tentam prever. Os surtos aparecem como picos isolados: são as horas que mais pesam no MSE."),
+         "os modelos tentam prever. Ela segue o mesmo ciclo do dia: poucos erros de madrugada e muitos no pico, "
+         "e são essas horas de pico que mais pesam no MSE."),
         (6, "4xx × 5xx",
          "Este painel separa erros do cliente, 4xx, de falhas internas da API, 5xx, pelo rótulo error_class."),
         (7, "taxa de erro",
-         "E esta é a taxa de erro: erros divididos pelo total de requisições. Os surtos de falha viram picos "
-         "nesta curva."),
+         "E esta é a taxa de erro: erros divididos pelo total de requisições. Ela também acompanha o dia: fica "
+         "baixa de madrugada e sobe nos horários de pico."),
     ],
 }
 
@@ -774,7 +775,8 @@ def slide_conclusao(s, r):
         su, er = r["sucesso"], r["erro"]
         fala = (f"Em sucesso, o melhor foi o {su['melhor_baseline']}, com MAE {num(su['mae_baseline'])}; o Random "
                 f"Forest teve {num(su['mae_rf'])}. Em erro, {er['melhor_baseline']} com {num(er['mae_baseline'])} "
-                f"contra {num(er['mae_rf'])} do Random Forest. {porque} Sobre o lag de 24 horas: ele só funciona "
+                f"contra {num(er['mae_rf'])} do Random Forest. O Random Forest {porque[0].lower() + porque[1:]} "
+                "Sobre o lag de 24 horas: ele só funciona "
                 + ("se existir o dia anterior; por isso ficou sem resultado na P1 e só foi avaliado a partir da P2. "
                    if so_72h(r) else
                    "se existir o dia anterior; por isso coletamos 96 horas, e ele já foi avaliado desde a primeira "
