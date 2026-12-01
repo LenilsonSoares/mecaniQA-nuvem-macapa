@@ -1,0 +1,65 @@
+﻿serie,particao,modelo,MAE,MSE
+sucesso,P1 (18 h),Lag 1 h,658.7778,584990.0
+sucesso,P1 (18 h),Lag 3 h,1934.3889,4812541.6111
+sucesso,P1 (18 h),Lag 12 h,4097.2222,20891748.6667
+sucesso,P1 (18 h),Lag 24 h,60.5556,4504.2222
+sucesso,P1 (18 h),Média móvel 3 h,1305.7778,2184089.0617
+sucesso,P1 (18 h),Média móvel 12 h,2891.3935,10289064.0012
+sucesso,P1 (18 h),Média móvel 24 h,2097.7361,5540560.7242
+sucesso,P1 (18 h),Random Forest,691.3834,688979.9303
+sucesso,P2 (36 h),Lag 1 h,549.4722,425017.1944
+sucesso,P2 (36 h),Lag 3 h,1583.5833,3454421.6389
+sucesso,P2 (36 h),Lag 12 h,4435.9444,23301197.1111
+sucesso,P2 (36 h),Lag 24 h,63.8611,5966.0278
+sucesso,P2 (36 h),Média móvel 3 h,1061.8611,1559800.0463
+sucesso,P2 (36 h),Média móvel 12 h,2688.7153,9019692.6858
+sucesso,P2 (36 h),Média móvel 24 h,2194.1493,5799353.6381
+sucesso,P2 (36 h),Random Forest,438.0837,369578.8863
+sucesso,P3 (54 h),Lag 1 h,595.2593,480214.8889
+sucesso,P3 (54 h),Lag 3 h,1708.537,3903365.2037
+sucesso,P3 (54 h),Lag 12 h,4325.6667,22527888.5556
+sucesso,P3 (54 h),Lag 24 h,70.7963,7702.5
+sucesso,P3 (54 h),Média móvel 3 h,1147.7901,1764667.9177
+sucesso,P3 (54 h),Média móvel 12 h,2723.9784,9360387.0918
+sucesso,P3 (54 h),Média móvel 24 h,2132.169,5569859.9496
+sucesso,P3 (54 h),Random Forest,346.7697,260761.6539
+sucesso,P4 (72 h),Lag 1 h,575.0417,462981.6528
+sucesso,P4 (72 h),Lag 3 h,1641.7083,3751566.4583
+sucesso,P4 (72 h),Lag 12 h,4441.9028,23367914.0417
+sucesso,P4 (72 h),Lag 24 h,67.0833,7053.1667
+sucesso,P4 (72 h),Média móvel 3 h,1101.9398,1694915.4151
+sucesso,P4 (72 h),Média móvel 12 h,2692.3102,9249663.2515
+sucesso,P4 (72 h),Média móvel 24 h,2220.3663,5909535.4297
+sucesso,P4 (72 h),Random Forest,283.8844,200014.8076
+erro,P1 (18 h),Lag 1 h,306.0,154423.1111
+erro,P1 (18 h),Lag 3 h,925.6667,1350000.0
+erro,P1 (18 h),Lag 12 h,2081.8889,5571071.3333
+erro,P1 (18 h),Lag 24 h,36.9444,2645.8333
+erro,P1 (18 h),Média móvel 3 h,618.6667,607193.7284
+erro,P1 (18 h),Média móvel 12 h,1409.5741,2489590.5262
+erro,P1 (18 h),Média móvel 24 h,1001.1296,1178140.4111
+erro,P1 (18 h),Random Forest,275.404,155457.8317
+erro,P2 (36 h),Lag 1 h,286.75,142319.4167
+erro,P2 (36 h),Lag 3 h,867.6667,1229078.8889
+erro,P2 (36 h),Lag 12 h,2365.6389,6822526.4167
+erro,P2 (36 h),Lag 24 h,39.3611,2968.3611
+erro,P2 (36 h),Média móvel 3 h,577.0463,546122.3056
+erro,P2 (36 h),Média móvel 12 h,1497.963,2731705.8708
+erro,P2 (36 h),Média móvel 24 h,1180.4699,1647293.1618
+erro,P2 (36 h),Random Forest,191.2276,88820.9851
+erro,P3 (54 h),Lag 1 h,325.5185,161646.2593
+erro,P3 (54 h),Lag 3 h,961.5926,1353528.5926
+erro,P3 (54 h),Lag 12 h,2267.5,6394526.5741
+erro,P3 (54 h),Lag 24 h,43.7037,4185.0741
+erro,P3 (54 h),Média móvel 3 h,643.9815,605987.7016
+erro,P3 (54 h),Média móvel 12 h,1525.9491,2849295.3098
+erro,P3 (54 h),Média móvel 24 h,1176.4198,1694000.1671
+erro,P3 (54 h),Random Forest,164.4074,65436.2121
+erro,P4 (72 h),Lag 1 h,310.1528,152171.7083
+erro,P4 (72 h),Lag 3 h,892.4028,1210807.2361
+erro,P4 (72 h),Lag 12 h,2366.3472,6830902.8194
+erro,P4 (72 h),Lag 24 h,45.7639,4642.7917
+erro,P4 (72 h),Média móvel 3 h,602.838,548268.9059
+erro,P4 (72 h),Média móvel 12 h,1500.1505,2779969.4377
+erro,P4 (72 h),Média móvel 24 h,1219.8773,1799534.9696
+erro,P4 (72 h),Random Forest,134.9829,50116.7574
