@@ -1,8 +1,8 @@
-# Roteiro de fala: OAT 4, versão curta (19 slides, ~7 min)
+# Roteiro de fala: OAT 4, versão curta (21 slides, ~7 min 30 s)
 
 Números da versão final de **96 h** (27/11 17:00 a 01/12 16:00; 24 h de histórico + 72 h avaliadas). Arquivo dos slides: `mecaniQA_oat4_macapa_curta.pdf` (se for a versão entregue, renomear para `mecaniQA_oat4_macapa.pdf`).
 
-São cerca de **1 min 25 s por pessoa**. Treinem com cronômetro: se passar de 1 min 30 s, cortem frase, não acelerem a fala.
+São cerca de **1 min 30 s por pessoa**. Treinem com cronômetro: se passar de 1 min 30 s, cortem frase, não acelerem a fala.
 
 | Quem | Slides | Assunto | Tempo |
 |---|---|---|---|
@@ -10,7 +10,7 @@ São cerca de **1 min 25 s por pessoa**. Treinem com cronômetro: se passar de 1
 | Apresentador 2: __________ | 5 a 9 | ambiente, dashboards e coleta | ~1 min 30 s |
 | Apresentador 3: __________ | 10 a 13 | baselines, partições e resultados de sucesso | ~1 min 25 s |
 | Apresentador 4: __________ | 14 a 16 | resultados de erro e features | ~1 min 20 s |
-| Apresentador 5: __________ | 17 a 19 | Random Forest e conclusão | ~1 min 25 s |
+| Apresentador 5: __________ | 17 a 21 | Random Forest × baselines e conclusão | ~1 min 50 s |
 
 **Regras para todos**
 - Não leiam o slide: olhem para o professor e **apontem** para o que estão falando.
@@ -91,15 +91,21 @@ São cerca de **1 min 25 s por pessoa**. Treinem com cronômetro: se passar de 1
 
 ---
 
-## Apresentador 5: slides 17 a 19 (~1 min 25 s)
+## Apresentador 5: slides 17 a 21 (~1 min 50 s)
 
-**Slide 17, real × previsões (25 s)**
+**Slide 17, real × previsões (20 s)**
 > O Random Forest foi avaliado em walk-forward: a cada hora treina só com o passado e prevê a seguinte. A linha preta é o real, a tracejada é o lag 24 horas, quase em cima, e a laranja é o Random Forest, que erra mais nas primeiras horas e depois praticamente acompanha o real.
 
-**Slide 18, considerações finais (55 s)**
-> Resumindo: em sucesso, o lag 24 horas teve MAE 67 contra 284 do Random Forest; em erro, 46 contra 135. O Random Forest ficou em 2º de 8 nas duas séries. **Por que ele não venceu?** O tráfego repete quase o mesmo padrão todo dia, então a mesma hora de ontem já acerta quase tudo, e o Random Forest viu cada hora do dia no máximo 4 vezes no treino. Mesmo assim, ele caiu o erro pela metade da P1 para a P4. Para a MecâniQA, a conclusão é que observabilidade com previsão permite escalar antes do pico, e o próximo passo é coletar mais dias.
+**Slide 18, MAE de P1 a P4, sucesso (20 s)**
+> Aqui está o Random Forest *[apontar a linha preta grossa]* contra os 7 baselines em cada partição. Ele é o único que melhora com mais histórico: caiu de **691 na P1 para 284 na P4**. Só o lag 24 horas, a linha vermelha embaixo, fica abaixo dele.
 
-**Slide 19, referências (5 s)**
+**Slide 19, MAE de P1 a P4, erro (15 s)**
+> Em erro é igual: o Random Forest caiu de **275 para 135**, e de novo só perde para o lag 24 horas.
+
+**Slide 20, considerações finais (45 s)**
+> Resumindo: em sucesso, o lag 24 horas teve MAE 67 contra 284 do Random Forest; em erro, 46 contra 135. O Random Forest ficou em 2º de 8 nas duas séries. **Por que ele não venceu?** O tráfego repete quase o mesmo padrão todo dia, então a mesma hora de ontem já acerta quase tudo, e o Random Forest viu cada hora do dia no máximo 4 vezes no treino. Para a MecâniQA, a conclusão é que observabilidade com previsão permite escalar antes do pico, e o próximo passo é coletar mais dias.
+
+**Slide 21, referências (5 s)**
 > Estas são as nossas referências. Obrigado, professor, ficamos à disposição para perguntas.
 
 ---
@@ -113,4 +119,4 @@ São cerca de **1 min 25 s por pessoa**. Treinem com cronômetro: se passar de 1
 - **Walk-forward?** O modelo treina só com o passado e prevê a próxima hora, sem vazar o futuro.
 - **Horas sem dado?** Repetimos a hora anterior só para os lags e tiramos essa hora e as 24 seguintes das métricas. Aqui não faltou nenhuma hora.
 - **Por que não usaram dia da semana?** Em 4 dias, cada dia da semana apareceria uma vez só.
-- **Onde estão os outros gráficos?** Os painéis por minuto, por status, 4xx × 5xx, a importância das features e a evolução do MAE estão na versão completa. Tiramos para caber no tempo.
+- **Onde estão os outros gráficos?** Os painéis por minuto, por status, 4xx × 5xx, a importância das features, o real × previsões de erro e o print da análise estão na versão completa. Tiramos para caber no tempo.

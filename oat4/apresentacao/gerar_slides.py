@@ -824,7 +824,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pdf", action="store_true", help="também exporta o PDF pelo PowerPoint (Windows)")
     parser.add_argument("--curta", action="store_true",
-                        help="versão de ~7 min (19 slides): só os painéis por hora, sem importância, evolução, "
+                        help="versão de ~7 min (21 slides): só os painéis por hora, sem importância, "
                              "previsões de erro e print da análise")
     args = parser.parse_args()
     saida = SAIDA.with_name(SAIDA.stem + "_curta.pptx") if args.curta else SAIDA
@@ -850,7 +850,11 @@ def main():
         slide_features,
         *([] if curta else [lambda s: slide_importancia(s, resumo, "sucesso"),
                             lambda s: slide_importancia(s, resumo, "erro")]),
-        *([lambda s: slide_previsoes(s, resumo, "sucesso")] if curta else
+        # Na curta ficam a previsão de sucesso e as duas evoluções do MAE: são o que prova,
+        # visualmente, o RF contra os 7 baselines nas 4 partições (critério 7 do barema).
+        *([lambda s: slide_previsoes(s, resumo, "sucesso"),
+           lambda s: slide_evolucao(s, resumo, "sucesso"),
+           lambda s: slide_evolucao(s, resumo, "erro")] if curta else
           [(lambda s, se=serie, f=func: f(s, resumo, se))
            for serie in ("sucesso", "erro") for func in (slide_previsoes, slide_evolucao)]),
         lambda s: slide_conclusao(s, resumo),
